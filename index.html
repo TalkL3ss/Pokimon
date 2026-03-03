@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פוקי-רקע: אריאל .ה. ג'3</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; font-family: 'Segoe UI', sans-serif; background-color: #1a1a1a; overflow: hidden; }
+        #bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: contain; background-repeat: no-repeat; background-position: center; transition: opacity 0.4s; z-index: 1; }
+        .game-link { position: fixed; top: 20px; right: 20px; z-index: 100; background: #ffde00; color: #3b4cca; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-weight: bold; border: 2px solid #3b4cca; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .controls { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 10; background: rgba(0, 0, 0, 0.85); padding: 20px 30px; border-radius: 30px; backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.2); text-align: center; color: white; min-width: 400px; }
+        #poke-name { font-size: 2.2rem; margin-bottom: 15px; font-weight: 900; color: #ffde00; text-shadow: 2px 2px 5px black; }
+        .btn-group { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        button { border: none; padding: 12px 15px; font-size: 0.9rem; border-radius: 50px; cursor: pointer; transition: 0.3s; font-weight: bold; color: white; }
+        .btn-famous { background-color: #ef5350; border: 2px solid #ffde00; }
+        .btn-random { background-color: #555; }
+        .btn-audio { background-color: #3b4cca; }
+        .btn-download { background-color: #4CAF50; }
+        .copyright-footer { position: fixed; bottom: 0; left: 0; width: 100%; background: linear-gradient(90deg, #3b4cca, #2a3990); color: #ffde00; text-align: center; padding: 8px 0; font-size: 0.9rem; font-weight: bold; z-index: 1000; border-top: 2px solid #ffde00; }
+    </style>
+</head>
+<body>
+    <a href="pokemon_4_in_row.html" class="game-link">🎮 למשחק 4 בשורה של אריאל</a>
+    <div id="bg-container"></div>
+    <div class="controls">
+        <div id="poke-name">טוען...</div>
+        <div class="btn-group">
+            <button class="btn-famous" onclick="getFamousPokemon()">המוכרים ⭐</button>
+            <button class="btn-random" onclick="getRandomPokemon()">הגרלה ↺</button>
+            <button class="btn-audio" onclick="playCry()">השמע קול 🔊</button>
+            <button class="btn-download" onclick="downloadImage()">הורדה ⬇️</button>
+        </div>
+    </div>
+    <div class="copyright-footer">© כל הזכויות שמורות לאריאל .ה. מכיתה ג'3 - יוצר האתר והמשחק 🏆</div>
+    <script>
+        const pokemonHebrew = { "pikachu": "פיקאצ'ו", "charizard": "צ'ריזארד", "mewtwo": "מיוטו", "squirtle": "סקוורטל", "bulbasaur": "בלבזאור", "charmander": "צ'רמנדר", "eevee": "איווי", "snorlax": "סנורלקס", "mew": "מיו", "lucario": "לוקאריו", "gengar": "גנגר", "gyarados": "גייראדוס", "jigglypuff": "ג'יגליפאף", "psyduck": "פסיידאק", "blastoise": "בלאסטויז", "lugia": "לוגיה", "rayquaza": "רייקוואזה" };
+        const famousList = Object.keys(pokemonHebrew);
+        let currentImgUrl = "", currentAudio = null;
+        async function fetchPokemon(id) {
+            document.getElementById('poke-name').innerText = "טוען...";
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            try {
+                const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+                const data = await res.json();
+                currentImgUrl = data.sprites.other['official-artwork'].front_default;
+                const cryUrl = data.cries ? (data.cries.latest || data.cries.legacy) : "";
+                if (cryUrl) { currentAudio = new Audio(cryUrl); currentAudio.volume = 0.4; }
+                document.getElementById('bg-container').style.backgroundImage = `url('${currentImgUrl}')`;
+                document.getElementById('poke-name').innerText = pokemonHebrew[data.name.toLowerCase()] || data.name.toUpperCase();
+            } catch (e) { document.getElementById('poke-name').innerText = "שגיאה"; }
+        }
+        function playCry() { if (currentAudio) { currentAudio.currentTime = 0; currentAudio.play(); } }
+        function getRandomPokemon() { fetchPokemon(Math.floor(Math.random() * 1000) + 1); }
+        function getFamousPokemon() { fetchPokemon(famousList[Math.floor(Math.random() * famousList.length)]); }
+        async function downloadImage() { if (!currentImgUrl) return; const res = await fetch(currentImgUrl); const blob = await res.blob(); const a = document.createElement('a'); a.href = window.URL.createObjectURL(blob); a.download = `pokemon_wallpaper.png`; a.click(); }
+        window.onload = () => fetchPokemon('pikachu');
+    </script>
+</body>
+</html>
