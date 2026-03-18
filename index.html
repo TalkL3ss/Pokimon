@@ -7,7 +7,9 @@
     <style>
         body, html { margin: 0; padding: 0; height: 100%; width: 100%; font-family: 'Segoe UI', sans-serif; background-color: #1a1a1a; overflow: hidden; }
         #bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: contain; background-repeat: no-repeat; background-position: center; transition: opacity 0.4s; z-index: 1; }
-        .game-link { position: fixed; top: 20px; right: 20px; z-index: 100; background: #ffde00; color: #3b4cca; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-weight: bold; border: 2px solid #3b4cca; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .quick-links { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+        .quick-link { background: #ffde00; color: #3b4cca; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-weight: bold; border: 2px solid #3b4cca; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: transform 0.2s, box-shadow 0.2s, background 0.2s; }
+        .quick-link:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.45); background: #ffe95c; }
         .controls { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 10; background: rgba(0, 0, 0, 0.85); padding: 20px 30px; border-radius: 30px; backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.2); text-align: center; color: white; min-width: 400px; }
         #poke-name { font-size: 2.2rem; margin-bottom: 15px; font-weight: 900; color: #ffde00; text-shadow: 2px 2px 5px black; }
         .btn-group { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -17,10 +19,20 @@
         .btn-audio { background-color: #3b4cca; }
         .btn-download { background-color: #4CAF50; }
         .copyright-footer { position: fixed; bottom: 0; left: 0; width: 100%; background: linear-gradient(90deg, #3b4cca, #2a3990); color: #ffde00; text-align: center; padding: 8px 0; font-size: 0.9rem; font-weight: bold; z-index: 1000; border-top: 2px solid #ffde00; }
+        @media (max-width: 700px) {
+            .quick-links { top: 12px; right: 12px; left: 12px; align-items: stretch; }
+            .quick-link { text-align: center; }
+            .controls { min-width: auto; width: calc(100% - 24px); bottom: 70px; padding: 18px 16px; }
+            #poke-name { font-size: 1.8rem; }
+        }
     </style>
 </head>
 <body>
-    <a href="pokemon_4_in_row.html" class="game-link">🎮 למשחק 4 בשורה של אריאל</a>
+    <nav class="quick-links" aria-label="קישורים לעמודים נוספים">
+        <a href="pokemon_4_in_row.html" class="quick-link">🎮 משחק 4 בשורה של אריאל</a>
+        <a href="Phu.html" class="quick-link">🍯 פו נגד חזרזיר</a>
+        <a href="lilo.html" class="quick-link">🌺 4 בשורה לילו וסטיץ'</a>
+    </nav>
     <div id="bg-container"></div>
     <div class="controls">
         <div id="poke-name">טוען...</div>

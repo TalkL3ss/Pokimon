@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4 בשורה - לילו וסטיץ'</title>
+
+<style>
+
+body{
+font-family:Arial;
+display:flex;
+flex-direction:column;
+align-items:center;
+background:linear-gradient(#6ec6ff,#b3e5fc);
+margin:0;
+padding:20px;
+}
+
+.status{
+font-size:28px;
+font-weight:bold;
+color:#0d47a1;
+margin-bottom:20px;
+}
+
+.mode{
+margin-bottom:15px;
+}
+
+.game{
+background:#0d47a1;
+padding:15px;
+border-radius:20px;
+display:grid;
+grid-template-columns:repeat(7,80px);
+gap:10px;
+box-shadow:0 10px 30px rgba(0,0,0,0.4);
+}
+
+.cell{
+width:80px;
+height:80px;
+background:#b3e5fc;
+border-radius:50%;
+cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
+overflow:hidden;
+}
+
+.token{
+width:70px;
+height:70px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+font-size:34px;
+animation:drop .4s;
+}
+
+.lilo{ background:#EF5350; }
+.stitch{ background:#2196F3; }
+
+@keyframes drop{
+0%{transform:translateY(-300px)}
+100%{transform:translateY(0)}
+}
+
+button{
+margin-top:15px;
+padding:10px 25px;
+font-size:16px;
+border:none;
+border-radius:25px;
+background:#ff7043;
+color:white;
+cursor:pointer;
+}
+
+.win{
+animation:flash 0.6s infinite alternate;
+}
+
+@keyframes flash{
+from{transform:scale(1)}
+to{transform:scale(1.15)}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="mode">
+<button onclick="setMode('cpu')">נגד מחשב</button>
+<button onclick="setMode('pvp')">שני שחקנים</button>
+</div>
+
+<div class="status" id="status">תורך לילו 🌺</div>
+
+<div class="game" id="grid"></div>
+
+<button onclick="resetGame()">משחק חדש</button>
+
+<script>
+
+const ROWS=6
+const COLS=7
+
+let board=[]
+let player="lilo"
+let active=true
+let mode="cpu"
+
+const icons={
+lilo:`<div class="token lilo">🌺</div>`,
+stitch:`<div class="token stitch">🛸</div>`
+}
+
+function setMode(m){
+mode=m
+resetGame()
+}
+
+function init(){
+
+const grid=document.getElementById("grid")
+grid.innerHTML=""
+
+board=Array(ROWS).fill().map(()=>Array(COLS).fill(null))
+
+for(let r=0;r<ROWS;r++){
+for(let c=0;c<COLS;c++){
+
+let cell=document.createElement("div")
+cell.className="cell"
+cell.onclick=()=>move(c)
+cell.id=`c${r}-${c}`
+
+grid.appendChild(cell)
+
+}}
+}
+
+function move(col){
+
+if(!active) return
+
+place(col,player)
+
+if(mode==="cpu" && player==="stitch" && active){
+setTimeout(cpu,500)
+}
+
+}
+
+function place(col,p){
+
+for(let r=ROWS-1;r>=0;r--){
+
+if(!board[r][col]){
+
+board[r][col]=p
+
+document.getElementById(`c${r}-${col}`).innerHTML=icons[p]
+
+if(win(r,col)){
+
+document.getElementById("status").innerText=
+p==="lilo"?"לילו ניצחה! 🌺":"סטיץ ניצח! 🛸"
+
+active=false
+highlight()
+return
+}
+
+player=p==="lilo"?"stitch":"lilo"
+
+document.getElementById("status").innerText=
+player==="lilo"?"תור לילו 🌺":"תור סטיץ 🛸"
+
+return
+}
+}
+
+}
+
+function cpu(){
+
+if(!active)return
+
+let col=Math.floor(Math.random()*COLS)
+
+while(board[0][col]) col=Math.floor(Math.random()*COLS)
+
+place(col,"stitch")
+
+}
+
+function win(r,c){
+
+let p=board[r][c]
+
+let dirs=[[0,1],[1,0],[1,1],[1,-1]]
+
+for(let[d1,d2] of dirs){
+
+let count=1
+
+for(let s of[-1,1]){
+
+let nr=r+d1*s
+let nc=c+d2*s
+
+while(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&board[nr][nc]===p){
+
+count++
+nr+=d1*s
+nc+=d2*s
+
+}
+
+}
+
+if(count>=4)return true
+
+}
+
+return false
+
+}
+
+function highlight(){
+document.querySelectorAll(".token").forEach(t=>t.classList.add("win"))
+}
+
+function resetGame(){
+player="lilo"
+active=true
+document.getElementById("status").innerText="תורך לילו 🌺"
+init()
+}
+
+init()
+
+</script>
+
+</body>
+</html>

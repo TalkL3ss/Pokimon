@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פו נגד חזרזיר - עם צלילים</title>
+    <style>
+        :root {
+            --pooh-yellow: #FFD54F;
+            --pooh-red: #E53935;
+            --piglet-pink: #F48FB1;
+            --wood: #5D4037;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #FFFDE7;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .scoreboard {
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 10px 30px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            font-weight: bold;
+            border: 2px solid var(--pooh-yellow);
+        }
+
+        .controls {
+            background: #fff;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        select, button {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        button { background: var(--pooh-yellow); border-color: #FFA000; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            gap: 12px;
+            background: var(--wood);
+            padding: 12px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .cell:hover { background: #FFF9C4; }
+
+        .cell svg {
+            width: 75%;
+            height: 75%;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .winner { background: #C8E6C9 !important; transform: scale(1.05); }
+
+        .status {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--wood);
+            height: 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🍯 פו נגד חזרזיר 🐷</h1>
+
+    <div class="scoreboard">
+        <div id="s-pooh">פו: 0</div>
+        <div id="s-piglet">חזרזיר: 0</div>
+    </div>
+
+    <div class="controls">
+        <div>
+            רמת קושי:
+            <select id="difficulty">
+                <option value="0">קל</option>
+                <option value="1">בינוני</option>
+                <option value="2">קשה</option>
+                <option value="3" selected>קשה מאוד</option>
+            </select>
+        </div>
+        <button onclick="resetGame()">משחק חדש</button>
+    </div>
+
+    <div class="board" id="board">
+        <div class="cell" onclick="handleCellClick(0)" id="c0"></div>
+        <div class="cell" onclick="handleCellClick(1)" id="c1"></div>
+        <div class="cell" onclick="handleCellClick(2)" id="c2"></div>
+        <div class="cell" onclick="handleCellClick(3)" id="c3"></div>
+        <div class="cell" onclick="handleCellClick(4)" id="c4"></div>
+        <div class="cell" onclick="handleCellClick(5)" id="c5"></div>
+        <div class="cell" onclick="handleCellClick(6)" id="c6"></div>
+        <div class="cell" onclick="handleCellClick(7)" id="c7"></div>
+        <div class="cell" onclick="handleCellClick(8)" id="c8"></div>
+    </div>
+
+    <div class="status" id="status">תורך, פו! 🍯</div>
+
+    <script>
+        const icons = {
+            pooh: `<svg viewBox="0 0 100 100"><circle cx="50" cy="55" r="35" fill="#FFD54F"/><circle cx="35" cy="30" r="12" fill="#FFD54F"/><circle cx="65" cy="30" r="12" fill="#FFD54F"/><circle cx="40" cy="48" r="4" fill="#3E2723"/><circle cx="60" cy="48" r="4" fill="#3E2723"/><path d="M45 65 Q50 70 55 65" stroke="#3E2723" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M40 35 Q50 30 60 35" stroke="#3E2723" fill="none" stroke-width="1.5"/></svg>`,
+            piglet: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="60" rx="30" ry="35" fill="#F48FB1"/><path d="M30 40 L20 10 Q30 5 40 25 Z" fill="#F06292"/><path d="M70 40 L80 10 Q70 5 60 25 Z" fill="#F06292"/><circle cx="40" cy="55" r="3" fill="#3E2723"/><circle cx="60" cy="55" r="3" fill="#3E2723"/><ellipse cx="50" cy="65" rx="8" ry="5" fill="#EC407A"/></svg>`
+        };
+
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let active = true;
+        let scores = { pooh: 0, piglet: 0 };
+        const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+        // --- מערכת סאונד ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function soundMove(player) {
+            if (player === 'pooh') playTone(392, 'sine', 0.2); // סול
+            else playTone(523.25, 'triangle', 0.2); // דו גבוה
+        }
+
+        function soundWin() {
+            const now = audioCtx.currentTime;
+            [523, 659, 783, 1046].forEach((f, i) => {
+                setTimeout(() => playTone(f, 'sine', 0.4, 0.1), i * 100);
+            });
+        }
+
+        function soundDraw() {
+            playTone(220, 'sawtooth', 0.5, 0.05);
+        }
+
+        // --- לוגיקת משחק ---
+
+        function handleCellClick(i) {
+            if (board[i] !== "" || !active) return;
+            
+            soundMove('pooh');
+            makeMove(i, "pooh");
+
+            if (active) {
+                active = false;
+                document.getElementById('status').innerText = "חזרזיר חושב...";
+                setTimeout(cpuTurn, 600);
+            }
+        }
+
+        function makeMove(i, player) {
+            board[i] = player;
+            document.getElementById(`c${i}`).innerHTML = icons[player];
+            checkWinner();
+        }
+
+        function cpuTurn() {
+            let winnerCheck = checkStaticWinner();
+            if (winnerCheck || !board.includes("")) {
+                active = false;
+                return;
+            }
+
+            const difficulty = parseInt(document.getElementById('difficulty').value);
+            let move;
+            const rand = Math.random();
+            
+            if (difficulty === 0) move = rand < 0.8 ? getRandomMove() : getBestMove();
+            else if (difficulty === 1) move = rand < 0.5 ? getRandomMove() : getBestMove();
+            else if (difficulty === 2) move = rand < 0.2 ? getRandomMove() : getBestMove();
+            else move = getBestMove();
+
+            if (move !== null) {
+                soundMove('piglet');
+                makeMove(move, "piglet");
+            }
+
+            if (!checkStaticWinner() && board.includes("")) {
+                active = true; 
+                document.getElementById('status').innerText = "תורך, פו! 🍯";
+            }
+        }
+
+        function getRandomMove() {
+            let avail = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            return avail.length > 0 ? avail[Math.floor(Math.random() * avail.length)] : null;
+        }
+
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = null;
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === "") {
+                    board[i] = "piglet";
+                    let score = minimax(board, 0, false);
+                    board[i] = "";
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(currBoard, depth, isMaximizing) {
+            let result = checkStaticWinner();
+            if (result === "piglet") return 10 - depth;
+            if (result === "pooh") return depth - 10;
+            if (!currBoard.includes("")) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = "piglet";
+                        let score = minimax(currBoard, depth + 1, false);
+                        currBoard[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (currBoard[i] === "") {
+                        currBoard[i] = "pooh";
+                        let score = minimax(currBoard, depth + 1, true);
+                        currBoard[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkStaticWinner() {
+            for (let p of winPatterns) {
+                if (board[p[0]] && board[p[0]] === board[p[1]] && board[p[0]] === board[p[2]]) {
+                    return board[p[0]];
+                }
+            }
+            return null;
+        }
+
+        function checkWinner() {
+            let winner = checkStaticWinner();
+            if (winner) {
+                active = false;
+                scores[winner]++;
+                updateScores();
+                document.getElementById('status').innerText = (winner === 'pooh' ? "פו ניצח!" : "חזרזיר ניצח!") + " 🎉";
+                highlightWinner();
+                soundWin();
+                return true;
+            }
+            if (!board.includes("")) {
+                active = false;
+                document.getElementById('status').innerText = "תיקו! 🍯";
+                soundDraw();
+                return true;
+            }
+            return false;
+        }
+
+        function highlightWinner() {
+            for (let p of winPatterns) {
+                if (board[p[0]] && board[p[0]] === board[p[1]] && board[p[0]] === board[p[2]]) {
+                    p.forEach(idx => document.getElementById(`c${idx}`).classList.add('winner'));
+                }
+            }
+        }
+
+        function updateScores() {
+            document.getElementById('s-pooh').innerText = `פו: ${scores.pooh}`;
+            document.getElementById('s-piglet').innerText = `חזרזיר: ${scores.piglet}`;
+        }
+
+        function resetGame() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            board = ["", "", "", "", "", "", "", "", ""];
+            active = true;
+            document.getElementById('status').innerText = "תורך, פו! 🍯";
+            document.querySelectorAll('.cell').forEach(c => {
+                c.innerHTML = "";
+                c.classList.remove('winner');
+            });
+        }
+    </script>
+</body>
+</html>
